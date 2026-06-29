@@ -36,8 +36,14 @@
     .bar {
       height: 100%;
       width: 0%;
-      background: #22c55e;
-      transition: 0.3s;
+      background: linear-gradient(90deg, #16a34a, #4ade80);
+      transition: 0.8s;
+    }
+
+    #progressText {
+      text-align: center;
+      font-weight: bold;
+      margin-bottom: 15px;
     }
 
     .layout {
@@ -82,9 +88,55 @@
       cursor: grab;
     }
 
+    .answer.selected {
+      background: #fde68a;
+      border: 2px solid orange;
+    }
+
     .correct {
       border-color: #22c55e;
       background: #ecfdf5;
+    }
+
+    .locked {
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    .glow {
+      animation: glowGreen 3s;
+      border: 4px solid #22c55e !important;
+      box-shadow: 0 0 25px #22c55e;
+    }
+
+    @keyframes glowGreen {
+      0% {
+        box-shadow: 0 0 0 #22c55e;
+      }
+      50% {
+        box-shadow: 0 0 35px #22c55e;
+      }
+      100% {
+        box-shadow: 0 0 0 #22c55e;
+      }
+    }
+
+    .wrongGlow {
+      animation: wrong 0.5s;
+      border: 3px solid #ef4444 !important;
+      box-shadow: 0 0 20px #ef4444;
+    }
+
+    @keyframes wrong {
+      25% {
+        transform: translateX(-8px);
+      }
+      50% {
+        transform: translateX(8px);
+      }
+      75% {
+        transform: translateX(-8px);
+      }
     }
 
     .shake {
@@ -121,6 +173,11 @@
       cursor: pointer;
     }
 
+    #hintBtn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
     #hintBox {
       margin-top: 8px;
       font-weight: bold;
@@ -133,13 +190,73 @@
       background: rgba(0, 0, 0, 0.5);
       align-items: center;
       justify-content: center;
+      z-index: 1000;
     }
 
     .modal {
-      background: #fff;
-      padding: 25px;
-      border-radius: 15px;
+      background: white;
+      padding: 35px;
+      border-radius: 18px;
+      width: 340px;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+      animation: pop 0.4s;
       text-align: center;
+    }
+
+    @keyframes pop {
+      from {
+        transform: scale(0.6);
+        opacity: 0;
+      }
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    .badge {
+      font-size: 60px;
+      margin: 20px 0;
+    }
+
+    #nextBtn {
+      background: #22c55e;
+      color: white;
+      margin-bottom: 10px;
+    }
+
+    #nextBtn:hover {
+      transform: scale(1.05);
+    }
+
+    .stars {
+      font-size: 40px;
+      margin: 20px 0;
+      animation: twinkle 1s infinite;
+    }
+
+    @keyframes twinkle {
+      0%, 100% {
+        opacity: 1;
+      }
+      50% {
+        opacity: 0.5;
+      }
+    }
+
+    .confetti {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      pointer-events: none;
+      animation: confettiFall 3s linear forwards;
+    }
+
+    @keyframes confettiFall {
+      to {
+        transform: translateY(100vh) rotate(360deg);
+        opacity: 0;
+      }
     }
 
     @media (max-width: 900px) {
@@ -147,10 +264,16 @@
         flex-direction: column;
       }
       .answers {
-        width: auto;
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
       }
       .grid {
         grid-template-columns: repeat(2, 1fr);
+      }
+      .card img {
+        height: 120px;
       }
     }
   </style>
@@ -162,6 +285,7 @@
   <div class="progress">
     <div class="bar" id="bar"></div>
   </div>
+  <div id="progressText">0 / 7</div>
   <div class="center">
     <button id="hintBtn">💡 Hint (3)</button>
     <div id="hintBox"></div>
@@ -174,10 +298,13 @@
 
   <div id="win">
     <div class="modal">
-      <h2>🎉 Selamat!</h2>
-      <p>Kamu berhasil menyelesaikan semua soal.</p>
-      <h3>Skor 100 / 100</h3>
-      <button onclick="location.reload()">Main Lagi</button>
+      <div class="badge" id="badgeIcon"></div>
+      <h2 id="statusGame"></h2>
+      <h3 id="nilaiGame"></h3>
+      <p id="predikatGame"></p>
+      <div class="stars" id="starsAnim" style="display: none;">⭐⭐⭐</div>
+      <button id="nextBtn" style="display:none">➡️ Lanjut Level 2</button>
+      <button onclick="location.reload()">🔄 Ulangi Level</button>
     </div>
   </div>
 
@@ -251,10 +378,51 @@
 
         if (timeLeft <= 0) {
           clearInterval(interval);
-          alert("Waktu habis!");
-          location.reload();
+          document.getElementById("win").style.display = "flex";
+          document.getElementById("statusGame").innerHTML = "⏰ Waktu Habis";
+          document.getElementById("nilaiGame").innerHTML = "Nilai : " + score + "/100";
+          document.getElementById("predikatGame").innerHTML = getPredikat(score);
+          document.getElementById("nextBtn").style.display = "none";
         }
       }, 1000);
+    }
+
+    // Fungsi Get Predikat
+    function getPredikat(nilai) {
+      if (nilai >= 90) return "🏆 Sangat Baik";
+      if (nilai >= 75) return "🥇 Baik";
+      if (nilai >= 60) return "🥈 Cukup";
+      return "🥉 Perlu Belajar Lagi";
+    }
+
+    // Fungsi Get Badge Icon
+    function getBadgeIcon(nilai) {
+      if (nilai >= 90) return "🥇";
+      if (nilai >= 75) return "🥈";
+      if (nilai >= 60) return "🥉";
+      return "📚";
+    }
+
+    // Fungsi Konfeti
+    function createConfetti() {
+      for (let i = 0; i < 50; i++) {
+        const confetti = document.createElement("div");
+        confetti.className = "confetti";
+        confetti.style.left = Math.random() * 100 + "%";
+        confetti.style.background = [
+          "#22c55e",
+          "#fde68a",
+          "#ff6b6b",
+          "#4ade80"
+        ][Math.floor(Math.random() * 4)];
+        document.body.appendChild(confetti);
+        setTimeout(() => confetti.remove(), 3000);
+      }
+    }
+
+    // Fungsi Save Progress
+    function saveProgress() {
+      localStorage.setItem("JN_level1", score);
     }
 
     // Fungsi Update Score
@@ -262,9 +430,24 @@
       document.getElementById("score").innerHTML = score + " / 100";
       document.getElementById("bar").style.width =
         (correct / data.length) * 100 + "%";
+      document.getElementById("progressText").innerHTML = correct + " / " + data.length;
+
+      saveProgress();
 
       if (correct === data.length) {
         document.getElementById("win").style.display = "flex";
+        document.getElementById("nilaiGame").innerHTML = "Nilai : " + score + "/100";
+        document.getElementById("predikatGame").innerHTML = getPredikat(score);
+        document.getElementById("badgeIcon").innerHTML = getBadgeIcon(score);
+        document.getElementById("starsAnim").style.display = "block";
+
+        if (score >= 75) {
+          document.getElementById("statusGame").innerHTML = "🎉 Level Selesai";
+          document.getElementById("nextBtn").style.display = "inline-block";
+          createConfetti();
+        } else {
+          document.getElementById("statusGame").innerHTML = "❌ Nilai belum mencapai 75";
+        }
       }
     }
 
@@ -278,22 +461,48 @@
       c.ondragover = (e) => e.preventDefault();
 
       c.ondrop = (e) => {
+        if (c.classList.contains("locked")) return;
         e.preventDefault();
         let val = e.dataTransfer.getData("text");
 
         if (val === d.name && !c.classList.contains("correct")) {
           c.classList.add("correct");
+          c.classList.add("glow");
+          setTimeout(() => {
+            c.classList.remove("glow");
+          }, 3000);
           c.querySelector(".droptext").innerHTML = `✓ ${d.name}<br>${d.prov}`;
           document.querySelector('[data-name="' + d.name + '"]')?.remove();
+          selectedAnswer = null;
           correct++;
+          new Audio("https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg").play();
           updateScore();
         } else {
           score -= 3;
           if (score < 0) score = 0;
           updateScore();
           wrongCount[d.name] = (wrongCount[d.name] || 0) + 1;
+
+          if (wrongCount[d.name] >= 3) {
+            c.classList.add("correct");
+            c.classList.add("locked");
+            c.querySelector(".droptext").innerHTML = "❌ " + d.name + "<br>" + d.prov;
+            const ans = document.querySelector('[data-name="' + d.name + '"]');
+            if (ans) {
+              ans.remove();
+            }
+            correct++;
+            updateScore();
+            return;
+          }
+
           c.classList.add("shake");
-          setTimeout(() => c.classList.remove("shake"), 300);
+          c.classList.add("wrongGlow");
+          setTimeout(() => {
+            c.classList.remove("shake");
+            c.classList.remove("wrongGlow");
+          }, 500);
+          new Audio("https://actions.google.com/sounds/v1/cartoon/cartoon_boing.ogg").play();
         }
       };
 
@@ -308,32 +517,59 @@
       a.dataset.name = d.name;
       a.textContent = d.name;
 
-      a.ondragstart = (e) => e.dataTransfer.setData("text", d.name);
+      a.onclick = () => {
+        document
+          .querySelectorAll(".answer")
+          .forEach((x) => x.classList.remove("selected"));
+        a.classList.add("selected");
+        selectedAnswer = d.name;
+      };
+
+      a.ondragstart = (e) => {
+        selectedAnswer = d.name;
+        e.dataTransfer.setData("text", d.name);
+      };
 
       answers.appendChild(a);
     });
 
     // Fungsi Hint
     document.getElementById("hintBtn").onclick = () => {
+      if (selectedAnswer == null) {
+        alert("Pilih kartu jawaban terlebih dahulu.");
+        return;
+      }
+
+      const card = [...document.querySelectorAll(".card")].find(
+        (x) => x.dataset.answer == selectedAnswer
+      );
+
+      if (card.classList.contains("correct")) {
+        alert("Jawaban ini sudah selesai.");
+        return;
+      }
+
       if (hints <= 0) return;
 
-      const remain = data.filter((d) => {
-        const card = [...document.querySelectorAll(".card")].find(
-          (c) => c.dataset.answer === d.name
-        );
-        return !card.classList.contains("correct");
-      });
+      const soal = data.find((x) => x.name === selectedAnswer);
 
-      if (!remain.length) return;
+      if (!soal) return;
 
-      const pick = remain[Math.floor(Math.random() * remain.length)];
       document.getElementById("hintBox").innerHTML =
-        "💡 Berasal dari <b>" + pick.prov + "</b>";
+        "💡 Berasal dari <b>" + soal.prov + "</b>";
 
       hints--;
-      document.getElementById("hintBtn").textContent = "💡 Hint (" + hints + ")";
+      document.getElementById("hintBtn").innerHTML = "💡 Hint (" + hints + ")";
 
-      if (hints === 0) document.getElementById("hintBtn").disabled = true;
+      if (hints == 0) document.getElementById("hintBtn").disabled = true;
+    };
+
+    // Tombol Next Level
+    document.getElementById("nextBtn").onclick = () => {
+      if (score >= 75) {
+        localStorage.setItem("JN_unlock2", "true");
+        window.location.href = "level2.html";
+      }
     };
 
     // Mulai Game
