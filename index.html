@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rumah Adat Nusantara</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5efe3;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #6b4423;
+    }
+
+    .score {
+      font-size: 28px;
+      font-weight: bold;
+      color: #15803d;
+      text-align: center;
+    }
+
+    .progress {
+      width: 320px;
+      height: 18px;
+      background: #ddd;
+      margin: 10px auto;
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .bar {
+      height: 100%;
+      width: 0%;
+      background: #22c55e;
+      transition: 0.3s;
+    }
+
+    .layout {
+      display: flex;
+      gap: 20px;
+      max-width: 1300px;
+      margin: auto;
+    }
+
+    .grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .card {
+      background: #fff;
+      border: 3px solid #ddd;
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+      min-height: 230px;
+    }
+
+    .card img {
+      width: 100%;
+      height: 150px;
+      object-fit: contain;
+    }
+
+    .answers {
+      width: 280px;
+    }
+
+    .answer {
+      background: #fff;
+      border: 2px solid #bbb;
+      border-radius: 10px;
+      padding: 10px;
+      margin: 8px 0;
+      cursor: grab;
+    }
+
+    .correct {
+      border-color: #22c55e;
+      background: #ecfdf5;
+    }
+
+    .shake {
+      animation: shake 0.3s;
+    }
+
+    @keyframes shake {
+      25% {
+        transform: translateX(-5px);
+      }
+      50% {
+        transform: translateX(5px);
+      }
+      75% {
+        transform: translateX(-5px);
+      }
+    }
+
+    .droptext {
+      margin-top: 8px;
+      font-size: 13px;
+      color: #166534;
+      font-weight: bold;
+    }
+
+    .center {
+      text-align: center;
+    }
+
+    button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    #hintBox {
+      margin-top: 8px;
+      font-weight: bold;
+    }
+
+    #win {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal {
+      background: #fff;
+      padding: 25px;
+      border-radius: 15px;
+      text-align: center;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        flex-direction: column;
+      }
+      .answers {
+        width: auto;
+      }
+      .grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>🏠 RUMAH ADAT NUSANTARA</h1>
+  <div class="score" id="score">0 / 100</div>
+  <div class="score" id="timer">⏰ 10:00</div>
+  <div class="progress">
+    <div class="bar" id="bar"></div>
+  </div>
+  <div class="center">
+    <button id="hintBtn">💡 Hint (3)</button>
+    <div id="hintBox"></div>
+  </div>
+
+  <div class="layout">
+    <div class="grid" id="grid"></div>
+    <div class="answers" id="answers"></div>
+  </div>
+
+  <div id="win">
+    <div class="modal">
+      <h2>🎉 Selamat!</h2>
+      <p>Kamu berhasil menyelesaikan semua soal.</p>
+      <h3>Skor 100 / 100</h3>
+      <button onclick="location.reload()">Main Lagi</button>
+    </div>
+  </div>
+
+  <script>
+    // Data Rumah Adat
+    const data = [
+      {
+        name: "Rumah Joglo",
+        prov: "Jawa Tengah",
+        img: "https://i.imgur.com/HpkU0eS.png"
+      },
+      {
+        name: "Rumah Panggung",
+        prov: "Kepulauan Riau",
+        img: "https://i.imgur.com/44jHeTo.png"
+      },
+      {
+        name: "Rumah Sasadu",
+        prov: "Maluku Utara",
+        img: "https://i.imgur.com/tqjtggh.png"
+      },
+      {
+        name: "Rumah Tongkonan",
+        prov: "Sulawesi Selatan",
+        img: "https://i.imgur.com/isBqAJM.png"
+      },
+      {
+        name: "Rumah Honai",
+        prov: "Papua",
+        img: "https://i.imgur.com/Iij3Orz.jpeg"
+      },
+      {
+        name: "Rumah Gadang",
+        prov: "Sumatera Barat",
+        img: "https://i.imgur.com/F4BiRLH.jpeg"
+      },
+      {
+        name: "Gapura Candi Bentar",
+        prov: "Bali",
+        img: "https://i.imgur.com/wxA0FMb.png"
+      }
+    ];
+
+    // Variabel Game
+    let score = 100;
+    let hints = 3;
+    let correct = 0;
+    let selectedAnswer = null;
+    const wrongCount = {};
+    let timeLeft = 600; // 10 menit
+
+    const grid = document.getElementById("grid");
+    const answers = document.getElementById("answers");
+
+    // Fungsi Timer
+    function startTimer() {
+      const timer = document.getElementById("timer");
+      const interval = setInterval(() => {
+        timeLeft--;
+        let m = Math.floor(timeLeft / 60);
+        let s = timeLeft % 60;
+        timer.innerHTML =
+          "⏰ " +
+          String(m).padStart(2, "0") +
+          ":" +
+          String(s).padStart(2, "0");
+
+        if (timeLeft <= 60) {
+          timer.style.color = "red";
+        }
+
+        if (timeLeft <= 0) {
+          clearInterval(interval);
+          alert("Waktu habis!");
+          location.reload();
+        }
+      }, 1000);
+    }
+
+    // Fungsi Update Score
+    function updateScore() {
+      document.getElementById("score").innerHTML = score + " / 100";
+      document.getElementById("bar").style.width =
+        (correct / data.length) * 100 + "%";
+
+      if (correct === data.length) {
+        document.getElementById("win").style.display = "flex";
+      }
+    }
+
+    // Buat Card Grid
+    data.forEach((d) => {
+      let c = document.createElement("div");
+      c.className = "card";
+      c.dataset.answer = d.name;
+      c.innerHTML = `<img src="${d.img}"><div class="droptext"></div>`;
+
+      c.ondragover = (e) => e.preventDefault();
+
+      c.ondrop = (e) => {
+        e.preventDefault();
+        let val = e.dataTransfer.getData("text");
+
+        if (val === d.name && !c.classList.contains("correct")) {
+          c.classList.add("correct");
+          c.querySelector(".droptext").innerHTML = `✓ ${d.name}<br>${d.prov}`;
+          document.querySelector('[data-name="' + d.name + '"]')?.remove();
+          correct++;
+          updateScore();
+        } else {
+          score -= 3;
+          if (score < 0) score = 0;
+          updateScore();
+          wrongCount[d.name] = (wrongCount[d.name] || 0) + 1;
+          c.classList.add("shake");
+          setTimeout(() => c.classList.remove("shake"), 300);
+        }
+      };
+
+      grid.appendChild(c);
+    });
+
+    // Buat Answer List (Shuffled)
+    [...data].sort(() => Math.random() - 0.5).forEach((d) => {
+      let a = document.createElement("div");
+      a.className = "answer";
+      a.draggable = true;
+      a.dataset.name = d.name;
+      a.textContent = d.name;
+
+      a.ondragstart = (e) => e.dataTransfer.setData("text", d.name);
+
+      answers.appendChild(a);
+    });
+
+    // Fungsi Hint
+    document.getElementById("hintBtn").onclick = () => {
+      if (hints <= 0) return;
+
+      const remain = data.filter((d) => {
+        const card = [...document.querySelectorAll(".card")].find(
+          (c) => c.dataset.answer === d.name
+        );
+        return !card.classList.contains("correct");
+      });
+
+      if (!remain.length) return;
+
+      const pick = remain[Math.floor(Math.random() * remain.length)];
+      document.getElementById("hintBox").innerHTML =
+        "💡 Berasal dari <b>" + pick.prov + "</b>";
+
+      hints--;
+      document.getElementById("hintBtn").textContent = "💡 Hint (" + hints + ")";
+
+      if (hints === 0) document.getElementById("hintBtn").disabled = true;
+    };
+
+    // Mulai Game
+    startTimer();
+  </script>
+</body>
+</html>
